@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimalist Kanban Board</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 300;
+            color: #333;
+            margin-bottom: 30px;
+            letter-spacing: 1px;
+        }
+
+        .input-section {
+            background: white;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        #taskInput {
+            flex: 1;
+            min-width: 250px;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+            background: #fff;
+        }
+
+        #taskInput:focus {
+            border-color: #3b82f6;
+        }
+
+        select {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            color: #333;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+            min-width: 100px;
+        }
+
+        select:focus {
+            border-color: #3b82f6;
+        }
+
+        #addBtn {
+            padding: 10px 20px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 400;
+            transition: background 0.2s ease;
+        }
+
+        #addBtn:hover {
+            background: #2563eb;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 30px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 18px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 2px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            min-height: 500px;
+        }
+
+        .column {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 0;
+            min-height: 400px;
+        }
+
+        .column-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: 500;
+            font-size: 14px;
+            color: #555;
+            background: #f9f9f9;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .column:nth-child(1) .column-header {
+            background: linear-gradient(135deg, #dbeafe, #eff6ff);
+            color: #3b82f6;
+        }
+
+        .column:nth-child(2) .column-header {
+            background: linear-gradient(135deg, #fef3c7, #fefce8);
+            color: #f59e0b;
+        }
+
+        .column:nth-child(3) .column-header {
+            background: linear-gradient(135deg, #e9d5ff, #f3e8ff);
+            color: #8b5cf6;
+        }
+
+        .column:nth-child(4) .column-header {
+            background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+            color: #10b981;
+        }
+
+        .column-content {
+            padding: 16px;
+        }
+
+        .task {
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 14px;
+            margin-bottom: 12px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+
+        .task:hover {
+            border-color: #ddd;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .task-description {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 12px;
+            color: #333;
+            word-wrap: break-word;
+        }
+
+        .task-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .task-tag {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tag-work { 
+            background: #dbeafe; 
+            color: #3b82f6; 
+        }
+        .tag-personal { 
+            background: #d1fae5; 
+            color: #10b981; 
+        }
+        .tag-urgent { 
+            background: #fee2e2; 
+            color: #ef4444; 
+        }
+        .tag-learning { 
+            background: #e9d5ff; 
+            color: #8b5cf6; 
+        }
+        .tag-health { 
+            background: #fef3c7; 
+            color: #f59e0b; 
+        }
+
+        .task-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .task-status-select {
+            padding: 4px 6px;
+            font-size: 11px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            background: white;
+            color: #666;
+            cursor: pointer;
+            min-width: 70px;
+        }
+
+        .task-delete {
+            background: none;
+            color: #ccc;
+            border: none;
+            padding: 2px 6px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.2s ease, color 0.2s ease;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .task:hover .task-delete {
+            opacity: 1;
+        }
+
+        .task-delete:hover {
+            color: #999;
+        }
+
+        .empty-column {
+            text-align: center;
+            color: #aaa;
+            font-size: 13px;
+            margin-top: 60px;
+            font-style: italic;
+        }
+
+        @media (max-width: 1200px) {
+            .board {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .board {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .input-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            #taskInput {
+                min-width: auto;
+                margin-bottom: 8px;
+            }
+            
+            .stats {
+                gap: 25px;
+                margin-bottom: 25px;
+            }
+            
+            .task-footer {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            
+            .task-controls {
+                align-self: stretch;
+                justify-content: space-between;
+            }
+        }
+
+        /* Subtle focus states */
+        select:focus,
+        input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Clean scrollbar for columns */
+        .column-content {
+            overflow-y: auto;
+            max-height: calc(100vh - 300px);
+        }
+
+        .column-content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .column-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .column-content::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 2px;
+        }
+
+        .column-content::-webkit-scrollbar-thumb:hover {
+            background: #bbb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Kanban Board</h1>
+            <div class="input-section">
+                <div class="input-row">
+                    <input type="text" id="taskInput" placeholder="Add a new task..." maxlength="200">
+                    <select id="tagSelect">
+                        <option value="work">Work</option>
+                        <option value="personal">Personal</option>
+                        <option value="urgent">Urgent</option>
+                        <option value="learning">Learning</option>
+                        <option value="health">Health</option>
+                    </select>
+                    <select id="statusSelect">
+                        <option value="todo">Todo</option>
+                        <option value="doing">Doing</option>
+                        <option value="review">Review</option>
+                        <option value="done">Done</option>
+                    </select>
+                    <button id="addBtn">Add</button>
+                </div>
+            </div>
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-number" id="todoCount">0</span>
+                    <span class="stat-label">Todo</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" id="doingCount">0</span>
+                    <span class="stat-label">Doing</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" id="reviewCount">0</span>
+                    <span class="stat-label">Review</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number" id="doneCount">0</span>
+                    <span class="stat-label">Done</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="board">
+            <div class="column">
+                <div class="column-header">Todo</div>
+                <div id="todoColumn" class="column-content">
+                    <div class="empty-column">No tasks</div>
+                </div>
+            </div>
+
+            <div class="column">
+                <div class="column-header">Doing</div>
+                <div id="doingColumn" class="column-content">
+                    <div class="empty-column">No tasks</div>
+                </div>
+            </div>
+
+            <div class="column">
+                <div class="column-header">Review</div>
+                <div id="reviewColumn" class="column-content">
+                    <div class="empty-column">No tasks</div>
+                </div>
+            </div>
+
+            <div class="column">
+                <div class="column-header">Done</div>
+                <div id="doneColumn" class="column-content">
+                    <div class="empty-column">No tasks</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class KanbanBoard {
+            constructor() {
+                this.tasks = [];
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.addSampleTasks();
+                this.render();
+            }
+
+            bindEvents() {
+                const taskInput = document.getElementById('taskInput');
+                const addBtn = document.getElementById('addBtn');
+
+                addBtn.addEventListener('click', () => this.addTask());
+                taskInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.addTask();
+                });
+            }
+
+            addTask() {
+                const input = document.getElementById('taskInput');
+                const tagSelect = document.getElementById('tagSelect');
+                const statusSelect = document.getElementById('statusSelect');
+                
+                const description = input.value.trim();
+                if (description === '') return;
+
+                const task = {
+                    id: Date.now(),
+                    description: description,
+                    tag: tagSelect.value,
+                    status: statusSelect.value,
+                    createdAt: new Date()
+                };
+
+                this.tasks.unshift(task);
+                input.value = '';
+                this.render();
+            }
+
+            updateTaskStatus(id, newStatus) {
+                this.tasks = this.tasks.map(task => 
+                    task.id === id ? { ...task, status: newStatus } : task
+                );
+                this.render();
+            }
+
+            deleteTask(id) {
+                this.tasks = this.tasks.filter(task => task.id !== id);
+                this.render();
+            }
+
+            getTasksByStatus(status) {
+                return this.tasks.filter(task => task.status === status);
+            }
+
+            updateStats() {
+                const counts = {
+                    todo: this.getTasksByStatus('todo').length,
+                    doing: this.getTasksByStatus('doing').length,
+                    review: this.getTasksByStatus('review').length,
+                    done: this.getTasksByStatus('done').length
+                };
+
+                document.getElementById('todoCount').textContent = counts.todo;
+                document.getElementById('doingCount').textContent = counts.doing;
+                document.getElementById('reviewCount').textContent = counts.review;
+                document.getElementById('doneCount').textContent = counts.done;
+            }
+
+            renderColumn(status, columnId) {
+                const column = document.getElementById(columnId);
+                const tasks = this.getTasksByStatus(status);
+
+                if (tasks.length === 0) {
+                    column.innerHTML = '<div class="empty-column">No tasks</div>';
+                    return;
+                }
+
+                column.innerHTML = tasks.map(task => `
+                    <div class="task" data-id="${task.id}">
+                        <div class="task-description">${task.description}</div>
+                        <div class="task-footer">
+                            <span class="task-tag tag-${task.tag}">${task.tag}</span>
+                            <div class="task-controls">
+                                <select class="task-status-select" onchange="kanban.updateTaskStatus(${task.id}, this.value)">
+                                    <option value="todo" ${task.status === 'todo' ? 'selected' : ''}>Todo</option>
+                                    <option value="doing" ${task.status === 'doing' ? 'selected' : ''}>Doing</option>
+                                    <option value="review" ${task.status === 'review' ? 'selected' : ''}>Review</option>
+                                    <option value="done" ${task.status === 'done' ? 'selected' : ''}>Done</option>
+                                </select>
+                                <button class="task-delete" onclick="kanban.deleteTask(${task.id})">×</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            render() {
+                this.renderColumn('todo', 'todoColumn');
+                this.renderColumn('doing', 'doingColumn');
+                this.renderColumn('review', 'reviewColumn');
+                this.renderColumn('done', 'doneColumn');
+                this.updateStats();
+            }
+
+            addSampleTasks() {
+                this.tasks = [
+                    {
+                        id: 1,
+                        description: "Review quarterly project reports",
+                        tag: "work",
+                        status: "todo",
+                        createdAt: new Date()
+                    },
+                    {
+                        id: 2,
+                        description: "Update user interface mockups",
+                        tag: "work",
+                        status: "doing",
+                        createdAt: new Date()
+                    },
+                    {
+                        id: 3,
+                        description: "Test new authentication flow",
+                        tag: "work",
+                        status: "review",
+                        createdAt: new Date()
+                    },
+                    {
+                        id: 4,
+                        description: "Complete morning exercise routine",
+                        tag: "health",
+                        status: "done",
+                        createdAt: new Date()
+                    }
+                ];
+            }
+        }
+
+        // Initialize the Kanban board
+        const kanban = new KanbanBoard();
+    </script>
+</body>
+</html>
